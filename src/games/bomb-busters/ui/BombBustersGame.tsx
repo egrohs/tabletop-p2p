@@ -57,7 +57,9 @@ export function BombBustersGame() {
   const view = status?.view;
   const self = view?.players.find(p => p.id === view.localPlayerId);
   const selectedWire = self?.wires.find(w => w.id === own);
-  const myTurn = view?.turnPlayerId === status?.localPlayerId && view?.phase === 'playing';
+  const myTurn = view?.turnPlayerId === status?.localPlayerId && view?.phase === 'playing' && !view?.pending && !view?.setupPlayerId;
+  const choosingDetector = view?.pending?.targetId === status?.localPlayerId;
+  const choosingClue = view?.setupPlayerId === status?.localPlayerId;
   const selectTarget = (playerId: string, wireId: string) => {
     if (targetPlayer !== playerId) { setTargetPlayer(playerId); setTargets([wireId]); return; }
     setTargets(previous => previous.includes(wireId) ? previous.filter(id => id !== wireId)
@@ -104,8 +106,10 @@ export function BombBustersGame() {
       {view && <>
         <BoardView view={view} />
         <section className="panel">
-          <h2>{myTurn ? 'Seu turno' : `Turno de ${view.players.find(p => p.id === view.turnPlayerId)?.name ?? '—'}`}</h2>
-          <p>Selecione um fio azul seu e um fio de outro jogador. Uma marca numérica revela um fio azul.</p>
+          <h2>{view.setupPlayerId ? 'Pistas iniciais' : view.pending ? 'Aguardando escolha do detector' : myTurn ? 'Seu turno' : `Turno de ${view.players.find(p => p.id === view.turnPlayerId)?.name ?? '—'}`}</h2>
+          {view.setupPlayerId && <p>{choosingClue ? 'Selecione um fio azul seu para dar uma pista.' : 'Aguardando a escolha da pista inicial.'}</p>}
+          {choosingDetector && <p>Selecione um dos fios permitidos no seu suporte para resolver o detector.</p>}
+          <p>Selecione um fio azul ou amarelo seu e um fio de outro jogador.</p>
           <label><input type="checkbox" checked={detector} disabled={!self?.detectorAvailable}
             onChange={e => { setDetector(e.target.checked); setTargets([]); }} /> Usar detector: selecionar dois alvos (uma vez)</label>
           <div className="actions">
@@ -113,14 +117,23 @@ export function BombBustersGame() {
               onClick={() => void run(() => send(detector
                 ? { type: 'detector', ownWireId: own, targetPlayerId: targetPlayer, targetWireIds: [targets[0], targets[1]] }
                 : { type: 'double', ownWireId: own, targetPlayerId: targetPlayer, targetWireId: targets[0] }))}>Cortar</button>
-            <button disabled={!myTurn || !selectedWire || selectedWire.color !== 'blue' || busy}
-              onClick={() => void run(() => send({ type: 'solo', value: selectedWire!.value! }))}>Corte solo do valor selecionado</button>
+            <button disabled={!myTurn || !selectedWire || !['blue', 'yellow'].includes(selectedWire.color ?? '') || busy}
+              onClick={() => void run(() => send({ type: 'solo', value: selectedWire!.color === 'yellow' ? 'yellow' : selectedWire!.value! }))}>Corte solo do valor selecionado</button>
             <button disabled={!myTurn || busy} onClick={() => void run(() => send({ type: 'reveal-red' }))}>Revelar seus vermelhos</button>
           </div>
         </section>
         {view.players.map(player => <StandView key={player.id} player={player} own={player.id === view.localPlayerId}
-          selected={player.id === view.localPlayerId ? [own] : player.id === targetPlayer ? targets : []}
-          onSelect={id => player.id === view.localPlayerId ? setOwn(id) : selectTarget(player.id, id)} />)}
+          selected={choosingDetector && player.id === view.localPlayerId ? (view.pending?.candidates ?? []) : player.id === view.localPlayerId ? [own] : player.id === targetPlayer ? targets : []}
+          onSelect={id => {
+            if (choosingClue && player.id === view.localPlayerId) {
+              void run(() => send({ type: 'place-clue', wireId: id }));
+            } else if (choosingDetector && player.id === view.localPlayerId && view.pending?.candidates?.includes(id)) {
+              void run(() => send({ type: 'detector-choice', wireId: id }));
+            } else if (!view.pending && !view.setupPlayerId) {
+              if (player.id === view.localPlayerId) setOwn(id);
+              else selectTarget(player.id, id);
+            }
+          }} />)}
       </>}
     </>}
   </main>;

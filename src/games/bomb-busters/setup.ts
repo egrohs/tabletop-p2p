@@ -14,7 +14,9 @@ export function setupGame(players: PlayerInfo[], mission: MissionConfig): BombBu
   }
   if (!Number.isInteger(mission.values) || mission.values < 1 || mission.values > 12 ||
       !Number.isInteger(mission.copiesPerValue) || mission.copiesPerValue < 2 || mission.copiesPerValue > 8 ||
-      !Number.isInteger(mission.redWires) || mission.redWires < 0 || mission.redWires > 10 ||
+      !Number.isInteger(mission.redWires) || mission.redWires < 0 || mission.redWires > 11 ||
+      !Number.isInteger(mission.yellowWires ?? 0) || (mission.yellowWires ?? 0) < 0 ||
+      (mission.yellowWires ?? 0) > 10 || (mission.yellowWires ?? 0) % 2 !== 0 ||
       !Number.isInteger(mission.mistakesAllowed) || mission.mistakesAllowed < 1 || mission.mistakesAllowed > 10) {
     throw new Error('Configuração de missão inválida');
   }
@@ -24,8 +26,23 @@ export function setupGame(players: PlayerInfo[], mission: MissionConfig): BombBu
       wires.push({ id: crypto.randomUUID(), color: 'blue', value, cut: false, revealed: false });
     }
   }
-  for (let i = 0; i < mission.redWires; i++) {
-    wires.push({ id: crypto.randomUUID(), color: 'red', value: randomBelow(mission.values) + 1, cut: false, revealed: false });
+  const redValues = Array.from({ length: 11 }, (_, i) => i + 1.5);
+  for (let i = redValues.length - 1; i > 0; i--) {
+    const j = randomBelow(i + 1);
+    [redValues[i], redValues[j]] = [redValues[j], redValues[i]];
+  }
+  const redMarkers = redValues.slice(0, mission.redWires).sort((a, b) => a - b);
+  for (const value of redMarkers) {
+    wires.push({ id: crypto.randomUUID(), color: 'red', value, cut: false, revealed: false });
+  }
+  const yellowValues = Array.from({ length: 11 }, (_, i) => i + 1.1);
+  for (let i = yellowValues.length - 1; i > 0; i--) {
+    const j = randomBelow(i + 1);
+    [yellowValues[i], yellowValues[j]] = [yellowValues[j], yellowValues[i]];
+  }
+  const yellowMarkers = yellowValues.slice(0, mission.yellowWires ?? 0).sort((a, b) => a - b);
+  for (const value of yellowMarkers) {
+    wires.push({ id: crypto.randomUUID(), color: 'yellow', value, cut: false, revealed: false });
   }
   for (let i = wires.length - 1; i > 0; i--) {
     const j = randomBelow(i + 1);
@@ -35,17 +52,19 @@ export function setupGame(players: PlayerInfo[], mission: MissionConfig): BombBu
     id: p.id, name: p.name, detectorAvailable: true,
     stand: { playerId: p.id, wires: [] as Wire[] },
   }));
-  wires.forEach((wire, i) => result[i % players.length].stand.wires.push(wire));
+  const slots = result.flatMap((player, index) =>
+    Array.from({ length: players.length === 2 || (players.length === 3 && index === 0) ? 2 : 1 },
+      (_, standIndex) => ({ player, standIndex })));
+  wires.forEach((wire, i) => {
+    const slot = slots[i % slots.length];
+    wire.standIndex = slot.standIndex;
+    slot.player.stand.wires.push(wire);
+  });
   for (const player of result) {
-    player.stand.wires.sort((a, b) => a.value - b.value || a.color.localeCompare(b.color));
-    const clue = player.stand.wires.find(wire => wire.color === 'blue');
-    if (clue) {
-      clue.clue = clue.value;
-      const matching = player.stand.wires.filter(wire => wire.color === 'blue' && wire.value === clue.value);
-      clue.cluePosition = matching.indexOf(clue) + 1;
-      clue.clueCount = matching.length;
-    }
+    player.stand.wires.sort((a, b) => (a.standIndex ?? 0) - (b.standIndex ?? 0) || a.value - b.value);
   }
-  const turn = result.findIndex(player => player.stand.wires.some(wire => wire.color === 'blue'));
-  return { mission: { ...mission }, players: result, turn, mistakes: 0, phase: 'playing', log: ['A operação começou.'] };
+  if (result.some(player => !player.stand.wires.some(wire => wire.color === 'blue'))) {
+    throw new Error('Distribuição sem fio azul para pista inicial; tente novamente');
+  }
+  return { mission: { ...mission }, players: result, turn: 0, setupTurn: 0, redMarkers, yellowMarkers, mistakes: 0, phase: 'playing', log: ['Escolham suas pistas iniciais.'] };
 }

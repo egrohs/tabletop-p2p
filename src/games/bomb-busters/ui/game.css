@@ -20,6 +20,7 @@ label { display: inline-flex; gap: .4rem; align-items: center; margin: .4rem; fl
 .wire { width: 3rem; min-height: 4.5rem; background: #286e9c; font-weight: bold; font-size: 1.3rem; }
 .wire.hidden { background: #455867; }
 .wire.red { background: #913633; }
+.wire.yellow { background: #8b731f; }
 .wire.selected { outline: 3px solid #ffd35c; }
 .error { background: #802c2c; padding: .8rem; border-radius: .4rem; }
 a { color: #97ddff; overflow-wrap: anywhere; }

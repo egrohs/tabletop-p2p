@@ -15,10 +15,18 @@ export class BombBustersAdapter implements GameAdapter<BombBustersState, BombBus
     return {
       mission: { ...state.mission }, localPlayerId: playerId, turnPlayerId: state.players[state.turn].id,
       mistakes: state.mistakes, phase: state.phase, reason: state.reason, log: [...state.log],
+      setupPlayerId: state.setupTurn === undefined ? undefined : state.players[state.setupTurn].id,
+      redMarkers: state.redMarkers ? [...state.redMarkers] : undefined,
+      yellowMarkers: state.yellowMarkers ? [...state.yellowMarkers] : undefined,
+      yellowProgress: { total: state.mission.yellowWires ?? 0, cut: state.players.flatMap(p => p.stand.wires).filter(w => w.color === 'yellow' && w.cut).length },
+      pending: state.pending ? {
+        kind: state.pending.kind, targetId: state.pending.targetId,
+        ...(state.pending.targetId === playerId ? { candidates: [...state.pending.candidates] } : {}),
+      } : undefined,
       players: state.players.map(player => ({
         id: player.id, name: player.name, detectorAvailable: player.detectorAvailable,
         wires: player.stand.wires.map(wire => ({
-          id: wire.id, cut: wire.cut, clue: wire.clue, cluePosition: wire.cluePosition, clueCount: wire.clueCount,
+          id: wire.id, standIndex: wire.standIndex, cut: wire.cut, revealed: wire.revealed, clue: wire.clue, clueColor: wire.clueColor, cluePosition: wire.cluePosition, clueCount: wire.clueCount,
           excluded: wire.excluded ? [...wire.excluded] : undefined,
           ...(player.id === playerId || wire.cut || wire.revealed ? { color: wire.color, value: wire.value } : {}),
         })),

@@ -7,5 +7,6 @@ export const MISSIONS: readonly MissionConfig[] = [{
   values: 12,
   copiesPerValue: 4,
   redWires: 2,
+  yellowWires: 2,
   mistakesAllowed: 3,
 }];

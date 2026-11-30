@@ -10,7 +10,7 @@ const mission: MissionConfig = { id: 'test', name: 'Teste', values: 2, copiesPer
 const players: PlayerInfo[] = ['a', 'b', 'c'].map((id, i) => ({
   id, name: id, isHost: i === 0, isBot: false, isReady: true, isMuted: false,
 }));
-function wire(id: string, value: number, color: 'blue' | 'red' = 'blue', clue?: number): Wire {
+function wire(id: string, value: number, color: 'blue' | 'red' | 'yellow' = 'blue', clue?: number): Wire {
   return { id, value, color, cut: false, revealed: false, clue };
 }
 function fixture(): BombBustersState {
@@ -25,16 +25,24 @@ function fixture(): BombBustersState {
 const adapter = new BombBustersAdapter();
 
 describe('original cooperative prototype', () => {
-  it('creates ordered stands with the requested inventory and one public clue each', () => {
+  it('creates independently ordered stands and collects initial clues in order', () => {
     const state = setupGame(players, mission);
     const wires = state.players.flatMap(p => p.stand.wires);
     expect(wires).toHaveLength(9);
     expect(wires.filter(w => w.color === 'red')).toHaveLength(1);
     for (const value of [1, 2]) expect(wires.filter(w => w.color === 'blue' && w.value === value)).toHaveLength(4);
+    expect(new Set(state.players[0].stand.wires.map(w => w.standIndex))).toEqual(new Set([0, 1]));
+    let prepared = state;
     for (const player of state.players) {
-      expect(player.stand.wires.filter(w => w.clue !== undefined)).toHaveLength(1);
-      expect(player.stand.wires.map(w => w.value)).toEqual([...player.stand.wires.map(w => w.value)].sort((a, b) => a - b));
+      for (const stand of new Set(player.stand.wires.map(w => w.standIndex))) {
+        const values = player.stand.wires.filter(w => w.standIndex === stand).map(w => w.value);
+        expect(values).toEqual([...values].sort((a, b) => a - b));
+      }
+      const selected = player.stand.wires.find(w => w.color === 'blue')!;
+      prepared = reduceGame(prepared, player.id, { type: 'place-clue', wireId: selected.id });
     }
+    expect(prepared.setupTurn).toBeUndefined();
+    expect(prepared.players.every(p => p.stand.wires.filter(w => w.clue !== undefined).length === 1)).toBe(true);
     expect(() => setupGame(players, { ...mission, values: 0 })).toThrow();
   });
   it('filters hidden colors and values while exposing own wires and public clues', () => {
@@ -59,7 +67,7 @@ describe('original cooperative prototype', () => {
     const state = fixture();
     const failed = reduceGame(state, 'a', { type: 'double', ownWireId: 'a1', targetPlayerId: 'b', targetWireId: 'b2' });
     expect(failed.mistakes).toBe(1);
-    expect(failed.players[1].stand.wires[1].excluded).toEqual([1]);
+    expect(failed.players[1].stand.wires[1].clue).toBe(2);
     const limit = reduceGame({ ...state, mistakes: 1 }, 'a', { type: 'double', ownWireId: 'a1', targetPlayerId: 'b', targetWireId: 'b2' });
     expect(limit.phase).toBe('lost');
     const red = reduceGame(state, 'a', { type: 'double', ownWireId: 'a1', targetPlayerId: 'b', targetWireId: 'br' });
@@ -73,24 +81,87 @@ describe('original cooperative prototype', () => {
     expect(next.players[0].detectorAvailable).toBe(false);
     expect(next.players[1].stand.wires[0].cut).toBe(true);
   });
-  it('reveals only the acting player’s red wires and passes the turn', () => {
+  it('only reveals red when no other wires remain and passes the turn', () => {
     const state = fixture();
     state.turn = 1;
+    expect(() => reduceGame(state, 'b', { type: 'reveal-red' })).toThrow();
+    state.players[1].stand.wires[0].cut = true;
+    state.players[1].stand.wires[1].cut = true;
     const next = reduceGame(state, 'b', { type: 'reveal-red' });
     expect(next.players[1].stand.wires[2].revealed).toBe(true);
-    expect(next.players[1].stand.wires[1].revealed).toBe(false);
     expect(next.turn).toBe(0);
     expect(() => reduceGame(fixture(), 'a', { type: 'reveal-red' })).toThrow();
   });
-  it('enforces solo ownership and finishes once every blue wire is cut', () => {
+  it('enforces solo ownership and permitted counts and requires red to be revealed', () => {
     const state = fixture();
     expect(() => reduceGame(state, 'a', { type: 'solo', value: 1 })).toThrow();
     state.players[1].stand.wires[0].cut = true;
+    expect(() => reduceGame(state, 'a', { type: 'solo', value: 1 })).toThrow();
+    state.players[0].stand.wires.push(wire('a3', 1));
+    state.players[0].stand.wires[1].cut = true;
     state.players[1].stand.wires[1].cut = true;
     const next = reduceGame(state, 'a', { type: 'solo', value: 1 });
-    const end = reduceGame(next, 'a', { type: 'solo', value: 2 });
+    expect(next.phase).toBe('playing');
+    expect(next.turn).toBe(1);
+    const end = reduceGame(next, 'b', { type: 'reveal-red' });
     expect(end.phase).toBe('won');
     expect(adapter.isGameOver(end).winnerIds).toEqual(['a', 'b']);
+  });
+  it('resolves a failed detector with one red without exploding and exposes one clue', () => {
+    const state = fixture();
+    const next = reduceGame(state, 'a', { type: 'detector', ownWireId: 'a1', targetPlayerId: 'b', targetWireIds: ['b2', 'br'] });
+    expect(next.phase).toBe('playing');
+    expect(next.mistakes).toBe(1);
+    expect(next.players[1].stand.wires[1].clue).toBe(2);
+    expect(next.players[1].stand.wires[2].revealed).toBe(false);
+  });
+  it('does not allow targeting an already revealed red wire', () => {
+    const state = fixture();
+    state.players[1].stand.wires[2].revealed = true;
+    expect(() => reduceGame(state, 'a', { type: 'double', ownWireId: 'a1', targetPlayerId: 'b', targetWireId: 'br' })).toThrow('indisponível');
+  });
+  it('lets the target choose among two matching detector wires without exposing options to the actor', () => {
+    const state = fixture();
+    state.players[1].stand.wires[1].value = 1;
+    const pending = reduceGame(state, 'a', { type: 'detector', ownWireId: 'a1', targetPlayerId: 'b', targetWireIds: ['b1', 'b2'] });
+    expect(adapter.getPlayerView(pending, 'a').pending?.candidates).toBeUndefined();
+    expect(() => reduceGame(pending, 'a', { type: 'detector-choice', wireId: 'b1' })).toThrow();
+    const next = reduceGame(pending, 'b', { type: 'detector-choice', wireId: 'b2' });
+    expect(next.players[1].stand.wires[1].cut).toBe(true);
+    expect(next.players[1].stand.wires[0].cut).toBe(false);
+  });
+  it('lets the target choose which safe wire receives a clue after a detector miss', () => {
+    const state = fixture();
+    state.players[1].stand.wires.push(wire('b3', 2));
+    const pending = reduceGame(state, 'a', { type: 'detector', ownWireId: 'a1', targetPlayerId: 'b', targetWireIds: ['b2', 'b3'] });
+    expect(pending.mistakes).toBe(1);
+    expect(pending.pending?.kind).toBe('detector-clue');
+    const resolved = reduceGame(pending, 'b', { type: 'detector-choice', wireId: 'b3' });
+    expect(resolved.players[1].stand.wires.find(w => w.id === 'b3')?.clue).toBe(2);
+    expect(resolved.players[1].stand.wires.find(w => w.id === 'b2')?.clue).toBeUndefined();
+  });
+  it('handles yellow wires as equal for cuts, clues and victory', () => {
+    const state = fixture();
+    state.players[0].stand.wires.push(wire('ay', 1.1, 'yellow'));
+    state.players[1].stand.wires.push(wire('by', 7.1, 'yellow'));
+    const mismatch = reduceGame(state, 'a', { type: 'double', ownWireId: 'a1', targetPlayerId: 'b', targetWireId: 'by' });
+    expect(mismatch.players[1].stand.wires.find(w => w.id === 'by')?.clueColor).toBe('yellow');
+    const success = reduceGame(state, 'a', { type: 'double', ownWireId: 'ay', targetPlayerId: 'b', targetWireId: 'by' });
+    expect(success.players[0].stand.wires.find(w => w.id === 'ay')?.cut).toBe(true);
+    expect(success.players[1].stand.wires.find(w => w.id === 'by')?.cut).toBe(true);
+    const soloState = fixture();
+    soloState.players[0].stand.wires.push(wire('ay1', 1.1, 'yellow'), wire('ay2', 4.1, 'yellow'));
+    expect(reduceGame(soloState, 'a', { type: 'solo', value: 'yellow' }).players[0].stand.wires.filter(w => w.color === 'yellow').every(w => w.cut)).toBe(true);
+  });
+  it('chooses unique colored markers and limits detector candidates to a single stand', () => {
+    const state = setupGame(players, { ...mission, yellowWires: 2, redWires: 3 });
+    expect(state.redMarkers).toHaveLength(3);
+    expect(new Set(state.redMarkers).size).toBe(3);
+    expect(state.yellowMarkers).toHaveLength(2);
+    const f = fixture();
+    f.players[1].stand.wires[0].standIndex = 0;
+    f.players[1].stand.wires[1].standIndex = 1;
+    expect(() => reduceGame(f, 'a', { type: 'detector', ownWireId: 'a1', targetPlayerId: 'b', targetWireIds: ['b1', 'b2'] })).toThrow('mesmo suporte');
   });
   it('provides a view-only bot that chooses a visible match', async () => {
     const action = await bombBustersBot(adapter.getPlayerView(fixture(), 'a'), 'a');
