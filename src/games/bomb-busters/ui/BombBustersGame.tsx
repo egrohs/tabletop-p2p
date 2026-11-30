@@ -107,6 +107,12 @@ export function BombBustersGame() {
         <BoardView view={view} />
         <section className="panel">
           <h2>{view.setupPlayerId ? 'Pistas iniciais' : view.pending ? 'Aguardando escolha do detector' : myTurn ? 'Seu turno' : `Turno de ${view.players.find(p => p.id === view.turnPlayerId)?.name ?? '—'}`}</h2>
+          <div className="actions">
+            <button disabled={busy || status.hostId !== status.localPlayerId}
+              onClick={() => void run(() => send({ type: 'toggle-sandbox', enabled: !view.sandbox }))}>
+              Sandbox: {view.sandbox ? 'desativar' : 'ativar'}
+            </button>
+          </div>
           {view.setupPlayerId && <p>{choosingClue ? 'Selecione um fio azul seu para dar uma pista.' : 'Aguardando a escolha da pista inicial.'}</p>}
           {choosingDetector && <p>Selecione um dos fios permitidos no seu suporte para resolver o detector.</p>}
           <p>Selecione um fio azul ou amarelo seu e um fio de outro jogador.</p>

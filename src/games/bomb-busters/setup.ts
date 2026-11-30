@@ -66,5 +66,8 @@ export function setupGame(players: PlayerInfo[], mission: MissionConfig): BombBu
   if (result.some(player => !player.stand.wires.some(wire => wire.color === 'blue'))) {
     throw new Error('Distribuição sem fio azul para pista inicial; tente novamente');
   }
-  return { mission: { ...mission }, players: result, turn: 0, setupTurn: 0, redMarkers, yellowMarkers, mistakes: 0, phase: 'playing', log: ['Escolham suas pistas iniciais.'] };
+  return {
+    mission: { ...mission }, players: result, turn: 0, setupTurn: 0, redMarkers, yellowMarkers,
+    mistakes: 0, sandbox: false, phase: 'playing', log: ['Escolham suas pistas iniciais.'],
+  };
 }

@@ -15,7 +15,7 @@ function wire(id: string, value: number, color: 'blue' | 'red' | 'yellow' = 'blu
 }
 function fixture(): BombBustersState {
   return {
-    mission: { ...mission }, turn: 0, mistakes: 0, phase: 'playing', log: [],
+    mission: { ...mission }, turn: 0, mistakes: 0, sandbox: false, phase: 'playing', log: [],
     players: [
       { id: 'a', name: 'a', detectorAvailable: true, stand: { playerId: 'a', wires: [wire('a1', 1), wire('a2', 2)] } },
       { id: 'b', name: 'b', detectorAvailable: true, stand: { playerId: 'b', wires: [wire('b1', 1, 'blue', 1), wire('b2', 2), wire('br', 2, 'red')] } },
@@ -73,6 +73,14 @@ describe('original cooperative prototype', () => {
     const red = reduceGame(state, 'a', { type: 'double', ownWireId: 'a1', targetPlayerId: 'b', targetWireId: 'br' });
     expect(red.phase).toBe('lost');
     expect(red.players[1].stand.wires[2].revealed).toBe(true);
+  });
+  it('continues after reaching the error limit when sandbox mode is enabled', () => {
+    const state = fixture();
+    const toggled = reduceGame(state, 'a', { type: 'toggle-sandbox', enabled: true });
+    const afterMiss = reduceGame({ ...toggled, mistakes: 1 }, 'a', { type: 'double', ownWireId: 'a1', targetPlayerId: 'b', targetWireId: 'b2' });
+    expect(afterMiss.mistakes).toBe(2);
+    expect(afterMiss.phase).toBe('playing');
+    expect(afterMiss.reason).toBeUndefined();
   });
   it('requires distinct detector targets and consumes the detector', () => {
     const state = fixture();

@@ -28,6 +28,7 @@ export interface BombBustersState {
   players: PlayerState[];
   turn: number;
   mistakes: number;
+  sandbox: boolean;
   phase: 'playing' | 'won' | 'lost';
   reason?: string;
   log: string[];
@@ -42,7 +43,8 @@ export type BombBustersAction =
   | { type: 'solo'; value: number | 'yellow' }
   | { type: 'detector-choice'; wireId: string }
   | { type: 'place-clue'; wireId: string }
-  | { type: 'reveal-red' };
+  | { type: 'reveal-red' }
+  | { type: 'toggle-sandbox'; enabled: boolean };
 export interface WireView {
   id: string;
   standIndex?: number;
@@ -68,6 +70,7 @@ export interface BombBustersView {
   localPlayerId: string;
   turnPlayerId: string;
   mistakes: number;
+  sandbox: boolean;
   phase: BombBustersState['phase'];
   reason?: string;
   log: string[];

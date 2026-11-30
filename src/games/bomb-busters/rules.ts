@@ -21,7 +21,7 @@ function finishTurn(state: BombBustersState): void {
   if (!state.players.some(p => p.stand.wires.some(w => !w.cut && !w.revealed))) {
     state.phase = 'won';
     state.reason = 'Todos os fios foram resolvidos.';
-  } else if (state.mistakes >= state.mission.mistakesAllowed) {
+  } else if (!state.sandbox && state.mistakes >= state.mission.mistakesAllowed) {
     state.phase = 'lost';
     state.reason = 'O limite de erros foi atingido.';
   } else {
@@ -35,6 +35,12 @@ export function reduceGame(original: BombBustersState, playerId: string, action:
   if (original.phase !== 'playing') throw new Error('A partida terminou');
   if (!action || typeof action !== 'object') throw new Error('Ação inválida');
   const state = structuredClone(original);
+  if (action.type === 'toggle-sandbox') {
+    if (typeof action.enabled !== 'boolean') throw new Error('Modo sandbox inválido');
+    state.sandbox = action.enabled;
+    note(state, `Modo sandbox ${action.enabled ? 'ativado' : 'desativado'}.`);
+    return state;
+  }
   if (state.setupTurn !== undefined) {
     const player = state.players[state.setupTurn];
     if (player.id !== playerId || action.type !== 'place-clue') throw new Error('Aguardando pista inicial');
@@ -100,7 +106,7 @@ export function reduceGame(original: BombBustersState, playerId: string, action:
         state.reason = 'Um fio vermelho foi atingido.';
       } else {
         state.mistakes++;
-        if (state.mistakes < state.mission.mistakesAllowed) {
+        if (state.sandbox || state.mistakes < state.mission.mistakesAllowed) {
           const safe = candidates.filter(w => w.color !== 'red');
           if (safe.length > 1) {
             state.pending = { kind: 'detector-clue', actorId: playerId, targetId: target.id, ownWireId: own.id, candidates: safe.map(w => w.id) };

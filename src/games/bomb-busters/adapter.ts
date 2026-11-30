@@ -14,7 +14,7 @@ export class BombBustersAdapter implements GameAdapter<BombBustersState, BombBus
     if (!state.players.some(p => p.id === playerId)) throw new Error('Jogador não está na partida');
     return {
       mission: { ...state.mission }, localPlayerId: playerId, turnPlayerId: state.players[state.turn].id,
-      mistakes: state.mistakes, phase: state.phase, reason: state.reason, log: [...state.log],
+      mistakes: state.mistakes, sandbox: state.sandbox, phase: state.phase, reason: state.reason, log: [...state.log],
       setupPlayerId: state.setupTurn === undefined ? undefined : state.players[state.setupTurn].id,
       redMarkers: state.redMarkers ? [...state.redMarkers] : undefined,
       yellowMarkers: state.yellowMarkers ? [...state.yellowMarkers] : undefined,
