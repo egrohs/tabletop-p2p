@@ -2,6 +2,14 @@
 
 Motor TypeScript independente de UI em `src/network-engine`, com a mesma interface para salas locais e online. O exemplo `GuessNumberAdapter` demonstra um jogo em turnos; não há dependência das regras de Bomb Busters.
 
+## Protótipo de desarme cooperativo
+
+Execute `npm run dev` e abra `/game.html`. A tela React oferece modo solo com bot e salas online; compartilhe o link, marque os clientes como prontos e inicie pelo host. No seu turno, selecione um fio azul próprio e um alvo para tentar um par. O detector permite selecionar dois alvos uma vez por jogador; o corte solo exige que todos os fios azuis restantes de um valor estejam no seu suporte. É possível gastar um turno para revelar os próprios fios vermelhos. O painel mostra os cortes e o limite de erros. As anotações nos suportes dos colegas ficam apenas na memória da própria interface.
+
+Esta é uma **experiência original e simplificada**, não o jogo comercial completo: o catálogo contém apenas uma missão de demonstração própria, não as missões oficiais 1–8; não inclui os demais equipamentos nem suas regras. Os bots usam pistas públicas, exclusões e a ordenação dos fios para escolher jogadas, mas podem arriscar e perder; não são um solucionador exaustivo. Uma desconexão durante a partida encerra a operação. O layout não utiliza as imagens ou textos do manual.
+
+A mesma ressalva de privacidade da engine se aplica: em salas online, os snapshots para migração incluem o estado completo. Embora a interface oculte os fios dos colegas, participantes podem inspecioná-los no tráfego ou na memória. Use somente entre participantes confiáveis.
+
 ## Demonstração
 
 Requer Node.js 22 ou superior. Execute `npm install` e `npm run dev`. Abra o endereço exibido em duas abas do navegador: na primeira, clique em **Criar sala**; na segunda, abra o link de convite ou informe o código e clique em **Entrar**. Marque o segundo jogador como **Pronto**, inicie a partida pelo host e ative a voz nas duas abas. Para solo, use **Solo com bot**. O volume de cada peer aparece quando seu áudio chega.

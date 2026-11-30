@@ -1,0 +1,25 @@
+:root { font-family: system-ui, sans-serif; color: #e8f1f8; background: #101b29; line-height: 1.4; }
+* { box-sizing: border-box; }
+.app { max-width: 1150px; margin: auto; padding: 1rem; }
+.panel { background: #1c3041; border: 1px solid #3c5869; border-radius: .6rem; padding: 1rem; margin-block: 1rem; }
+h1, h2, h3 { margin-top: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; border: 1px solid #7193a3; color: #fff; background: #265873; border-radius: .35rem; padding: .5rem; }
+button:disabled { cursor: default; opacity: .5; }
+input:not([type=checkbox]):not([type=range]) { color: #172635; background: #fff; border: 0; border-radius: .3rem; padding: .35rem; max-width: 11rem; }
+label { display: inline-flex; gap: .4rem; align-items: center; margin: .4rem; flex-wrap: wrap; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .6rem; }
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.2rem, 1fr)); gap: .3rem; }
+.board div { display: grid; text-align: center; background: #284255; border-radius: .3rem; padding: .3rem; }
+.board .complete { background: #277054; }
+.board span { font-size: .8rem; }
+.wires { display: flex; flex-wrap: wrap; gap: .4rem; }
+.wire-slot { display: flex; flex-direction: column; align-items: center; width: 3.3rem; gap: .2rem; }
+.wire-slot input:not([type=checkbox]):not([type=range]) { width: 3.2rem; font-size: .7rem; }
+.wire-slot small { font-size: .6rem; overflow-wrap: anywhere; }
+.wire { width: 3rem; min-height: 4.5rem; background: #286e9c; font-weight: bold; font-size: 1.3rem; }
+.wire.hidden { background: #455867; }
+.wire.red { background: #913633; }
+.wire.selected { outline: 3px solid #ffd35c; }
+.error { background: #802c2c; padding: .8rem; border-radius: .4rem; }
+a { color: #97ddff; overflow-wrap: anywhere; }
