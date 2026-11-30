@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoom, generateRoomCode, roomCodeFromUrl, roomUrl, type RoomSession, type RoomStatus } from '../../../network-engine';
 import { BombBustersAdapter } from '../adapter';
 import { bombBustersBot } from '../botAI';
@@ -29,8 +29,32 @@ export function BombBustersGame() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
+  const bombAudio = useRef<HTMLAudioElement | null>(null);
+  const cuttingAudio = useRef<HTMLAudioElement | null>(null);
+  const errorAudio = useRef<HTMLAudioElement | null>(null);
+  const previousMistakes = useRef<number | undefined>(undefined);
 
   const showError = (value: unknown) => setError(value instanceof Error ? value.message : String(value));
+
+  useEffect(() => {
+    const bomb = new Audio(new URL('../assets/sounds/bomb.mp3', import.meta.url).href);
+    const cutting = new Audio(new URL('../assets/sounds/cutting-wire.mp3', import.meta.url).href);
+    const wrongCut = new Audio(new URL('../assets/sounds/error.mp3', import.meta.url).href);
+    bomb.preload = 'auto';
+    cutting.preload = 'auto';
+    wrongCut.preload = 'auto';
+    bombAudio.current = bomb;
+    cuttingAudio.current = cutting;
+    errorAudio.current = wrongCut;
+    return () => {
+      bomb.pause();
+      cutting.pause();
+      wrongCut.pause();
+      bombAudio.current = null;
+      cuttingAudio.current = null;
+      errorAudio.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     if (!session) return;
@@ -48,6 +72,30 @@ export function BombBustersGame() {
   }, [session]);
 
   const view = status?.view;
+
+  useEffect(() => {
+    const previous = previousMistakes.current;
+    previousMistakes.current = view?.mistakes;
+    if (previous === undefined || view === undefined || view.mistakes <= previous || view.phase === 'lost') return;
+    cuttingAudio.current?.pause();
+    const audio = errorAudio.current;
+    if (audio) {
+      audio.currentTime = 0;
+      void audio.play().catch(err => showError(`Não foi possível reproduzir o som de erro: ${err instanceof Error ? err.message : String(err)}`));
+    }
+  }, [view?.mistakes, view?.phase]);
+
+  useEffect(() => {
+    if (view?.phase !== 'lost') return;
+    cuttingAudio.current?.pause();
+    errorAudio.current?.pause();
+    const audio = bombAudio.current;
+    if (audio) {
+      audio.currentTime = 0;
+      void audio.play().catch(err => showError(`Não foi possível reproduzir o som da bomba: ${err instanceof Error ? err.message : String(err)}`));
+    }
+  }, [view?.phase]);
+
   const self = view?.players.find(player => player.id === view.localPlayerId);
   const selectedWires = self?.wires.filter(wire => own.includes(wire.id)) ?? [];
   const selectedWire = selectedWires[0];
@@ -97,6 +145,13 @@ export function BombBustersGame() {
 
   async function send(action: BombBustersAction) {
     if (!session) return;
+    if (action.type === 'double' || action.type === 'detector' || action.type === 'solo') {
+      const audio = cuttingAudio.current;
+      if (audio) {
+        audio.currentTime = 0;
+        void audio.play().catch(err => showError(`Não foi possível reproduzir o som do corte: ${err instanceof Error ? err.message : String(err)}`));
+      }
+    }
     await session.dispatchAction(action);
     setOwn([]);
     setTargets([]);
