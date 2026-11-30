@@ -3,14 +3,14 @@
   <component name="CsvFileAttributes">
     <option name="attributeMap">
       <map>
-        <entry key="\assets\cards.csv">
+        <entry key="\src\games\bomb-busters\assets\chars.csv">
           <value>
             <Attribute>
               <option name="separator" value="," />
             </Attribute>
           </value>
         </entry>
-        <entry key="\assets\chars.csv">
+        <entry key="\src\games\bomb-busters\assets\equipaments.csv">
           <value>
             <Attribute>
               <option name="separator" value="," />

@@ -61,7 +61,7 @@ export function setupGame(players: PlayerInfo[], mission: MissionConfig): BombBu
     slot.player.stand.wires.push(wire);
   });
   for (const player of result) {
-    player.stand.wires.sort((a, b) => (a.standIndex ?? 0) - (b.standIndex ?? 0) || a.value - b.value);
+    player.stand.wires.sort((a, b) => a.value - b.value || (a.standIndex ?? 0) - (b.standIndex ?? 0));
   }
   if (result.some(player => !player.stand.wires.some(wire => wire.color === 'blue'))) {
     throw new Error('Distribuição sem fio azul para pista inicial; tente novamente');

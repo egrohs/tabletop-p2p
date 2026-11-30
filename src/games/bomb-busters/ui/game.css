@@ -1,6 +1,9 @@
 :root { font-family: system-ui, sans-serif; color: #e8f1f8; background: #101b29; line-height: 1.4; }
 * { box-sizing: border-box; }
 .app { max-width: 1150px; margin: auto; padding: 1rem; }
+@media (min-width: 1280px) {
+  .app { max-width: 1800px; }
+}
 .panel { background: #1c3041; border: 1px solid #3c5869; border-radius: .6rem; padding: 1rem; margin-block: 1rem; }
 h1, h2, h3 { margin-top: 0; }
 button, input { font: inherit; }
@@ -13,12 +16,18 @@ label { display: inline-flex; gap: .4rem; align-items: center; margin: .4rem; fl
 .board div { display: grid; text-align: center; background: #284255; border-radius: .3rem; padding: .3rem; }
 .board .complete { background: #277054; }
 .board span { font-size: .8rem; }
-.wires { display: flex; flex-wrap: wrap; gap: .4rem; }
+.wires { display: flex; flex-wrap: nowrap; gap: .4rem; overflow-x: auto; }
 .wire-slot { display: flex; flex-direction: column; align-items: center; width: 3.3rem; gap: .2rem; }
 .wire-slot input:not([type=checkbox]):not([type=range]) { width: 3.2rem; font-size: .7rem; }
 .wire-slot small { font-size: .6rem; overflow-wrap: anywhere; }
 .wire { width: 3rem; min-height: 4.5rem; background: #286e9c; font-weight: bold; font-size: 1.3rem; }
-.wire.hidden { background: #455867; }
+.wire.hidden {
+  background-color: #455867;
+  background-image: url('../assets/images/wire-back.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
 .wire.red { background: #913633; }
 .wire.yellow { background: #8b731f; }
 .wire.selected { outline: 3px solid #ffd35c; }
