@@ -1,15 +1,27 @@
 import type { BombBustersView } from '../types';
 
 export function BoardView({ view }: { view: BombBustersView }) {
-  return <section className="panel">
-    <h2>Painel</h2>
-    <p>Erros: <strong>{view.mistakes} / {view.mission.mistakesAllowed}</strong> · Sandbox: <strong>{view.sandbox ? 'ligado' : 'desligado'}</strong> · {view.phase === 'playing' ? 'Operação em andamento' : view.reason}</p>
-    {!!view.redMarkers?.length && <p>Marcadores vermelhos: {view.redMarkers.join(', ')}</p>}
-    {!!view.yellowMarkers?.length && <p>Marcadores amarelos: {view.yellowMarkers.join(', ')} · Cortados: {view.yellowProgress?.cut}/{view.yellowProgress?.total}</p>}
-    <div className="board">{view.progress.map(item =>
-      <div key={item.value} className={item.cut === item.total ? 'complete' : ''}>
-        <strong>{item.value}</strong><span>{item.cut}/{item.total}</span>
-      </div>)}</div>
-    <details><summary>Histórico</summary><ol>{view.log.map((entry, index) => <li key={index}>{entry}</li>)}</ol></details>
+  const progressByValue = new Map(view.progress.map(item => [item.value, item]));
+
+  return <section className="board-zone" aria-label="Progresso da missão">
+    {Array.from({ length: 12 }, (_, index) => {
+      const value = index + 1;
+      const progress = progressByValue.get(value);
+      const redMarker = view.redMarkers?.includes(value + 0.5);
+      const yellowMarker = view.yellowMarkers?.some(marker => Math.floor(marker) === value);
+      const complete = !!progress && progress.cut === progress.total;
+
+      return <div className={`board-cell${complete ? ' complete' : ''}`} key={value}>
+        <strong>{value}</strong>
+        <span>{complete ? '✓' : progress ? `${progress.cut}/${progress.total}` : '—'}</span>
+        <span className="board-markers" aria-label={[
+          redMarker && 'marcador vermelho',
+          yellowMarker && 'marcador amarelo',
+        ].filter(Boolean).join(', ')}>
+          {redMarker && <i className="marker red-marker" />}
+          {yellowMarker && <i className="marker yellow-marker" />}
+        </span>
+      </div>;
+    })}
   </section>;
 }
