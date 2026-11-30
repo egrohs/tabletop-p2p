@@ -74,6 +74,19 @@ describe('original cooperative prototype', () => {
     const red = reduceGame(state, 'a', { type: 'double', ownWireId: 'a1', targetPlayerId: 'b', targetWireId: 'br' });
     expect(red.phase).toBe('lost');
     expect(red.players[1].stand.wires[2].revealed).toBe(true);
+    expect(red.log.at(-1)).toBe('a atingiu um fio vermelho de b. Um fio vermelho foi atingido.');
+  });
+  it('records a red-wire loss after a successful cut on the previous turn', () => {
+    const state = fixture();
+    state.players[0].stand.wires.push(wire('ar', 1.5, 'red'));
+    const cut = reduceGame(state, 'a', { type: 'double', ownWireId: 'a1', targetPlayerId: 'b', targetWireId: 'b1' });
+    expect(cut.phase).toBe('playing');
+    const lost = reduceGame(cut, 'b', { type: 'double', ownWireId: 'b2', targetPlayerId: 'a', targetWireId: 'ar' });
+    expect(lost.phase).toBe('lost');
+    expect(lost.log).toEqual([
+      'a cortou dois fios 1.',
+      'b atingiu um fio vermelho de a. Um fio vermelho foi atingido.',
+    ]);
   });
   it('continues after reaching the error limit when sandbox mode is enabled', () => {
     const state = fixture();

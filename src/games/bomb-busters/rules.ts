@@ -104,6 +104,7 @@ export function reduceGame(original: BombBustersState, playerId: string, action:
         red.revealed = true;
         state.phase = 'lost';
         state.reason = 'Um fio vermelho foi atingido.';
+        note(state, `${player.name} atingiu um fio vermelho de ${target.name}. ${state.reason}`);
       } else {
         state.mistakes++;
         if (state.sandbox || state.mistakes < state.mission.mistakesAllowed) {

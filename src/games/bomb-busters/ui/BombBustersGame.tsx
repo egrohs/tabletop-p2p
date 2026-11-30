@@ -252,6 +252,14 @@ export function BombBustersGame() {
     setHistoryOpen(false);
     setOwn([]);
     setTargets([]);
+    setDetector(false);
+    setTargetPlayer('');
+    setNotes({});
+  }
+
+  async function restart() {
+    await leave();
+    if (!online) await open('local');
   }
 
   if (!session || !status) {
@@ -331,7 +339,10 @@ export function BombBustersGame() {
 
     <section className="action-bar" aria-live="polite">
       {outcome
-        ? <span className="action-message">{outcome}{view.reason ? ` · ${view.reason}` : ''}</span>
+        ? <div className="action-pair">
+          <span className="action-message" title={view.reason}>{outcome}{view.reason ? ` · ${view.reason}` : ''}</span>
+          <button className="primary-action restart-button" disabled={busy} onClick={() => void run(restart)}>Reiniciar</button>
+        </div>
         : choosingClue
           ? <button className="primary-action" disabled={busy || !clueReady}
             onClick={() => void run(() => send({ type: 'place-clue', wireId: selectedWire!.id }))}>Confirmar Pista Inicial</button>

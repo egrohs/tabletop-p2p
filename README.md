@@ -8,6 +8,7 @@ No celular, jogue com o aparelho na horizontal. Cada suporte aparece em uma file
 As mãos de todos os colegas ficam visíveis ao mesmo tempo, empilhadas acima da sua, sem abas.
 Os fios não resolvidos dos colegas têm campos de notas privadas abaixo deles; o toque longo e o lápis também permitem anotações rápidas. Se as mãos não couberem na altura disponível, a área dos colegas permite rolagem.
 Após consumir o detector, a seleção volta automaticamente ao corte normal de um alvo, inclusive quando a tentativa erra.
+O histórico identifica quem atingiu um fio vermelho, inclusive bots. Ao terminar, **Reiniciar** abre um novo lobby solo com bot; no online, volta à entrada para criar ou entrar em outra sala.
 Durante a partida, o ponteiro usa uma versão de 32 px de `alicate.webp`; fios ocultos usam `wire.webp` como fundo.
 As tentativas locais de corte (par, detector ou solo) reproduzem `cutting-wire.mp3`; quando o contador de erros aumenta, a interface reproduz `error.mp3`. Se o corte encerrar a partida em derrota, `bomb.mp3` tem prioridade sobre o som de erro. O navegador pode exigir interação com a página para permitir áudio.
 
