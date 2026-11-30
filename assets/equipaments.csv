@@ -1,0 +1,13 @@
+Numero,Nome_EN,Nome_PT,Efeito_Resumo
+1,Post-it,Post-it,"Coloque uma ficha de informação azul em frente a 1 dos seus próprios fios azuis."
+2,Walkie-Talkies,Rádio Comunicador,"Troque 1 fio não cortado seu com 1 fio não cortado de outro jogador (sem revelar os valores)."
+3,Triple Detector,Detector Triplo,"Durante um corte em dupla, aponte até 3 fios no mesmo suporte; se pelo menos 1 tiver o número falado, corte 1 deles."
+4,General Radar,Radar Geral,"Escolha um número de 1 a 12; todos os jogadores dizem 'sim' ou 'não' se possuem pelo menos um fio desse valor."
+5,Double Detector,Detector Duplo,"Durante um corte em dupla, aponte 2 fios no mesmo suporte; se pelo menos 1 tiver o número falado, corte 1 deles."
+6,Rewinder,Retardador,"Volte a seta do detonador em 1 espaço."
+7,Stabilizer,Estabilizador,"Durante o próximo corte em dupla, se errar o número, o detonador não avança e a bomba não explode (mesmo se cortar vermelho)."
+8,Emergency Batteries,Baterias de Emergência,"Permite que 1 ou 2 jogadores usem novamente suas habilidades pessoais de personagem já gastas."
+9,X or Y Ray,Raio X ou Y,"Durante um corte em dupla, você pode anunciar 2 números diferentes em vez de apenas 1."
+10,Label =,Etiqueta Igual (=),"Coloque a ficha '=' em frente a 2 fios adjacentes seus que tenham o mesmo valor."
+11,Coffee Mug,Caneca de Café,"Passe seu turno sem cortar nada e escolha qual especialista jogará o próximo turno."
+12,Label !=,Etiqueta Diferente (!=),"Coloque a ficha '!=' em frente a 2 fios adjacentes seus que tenham valores diferentes."

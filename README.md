@@ -1,0 +1,45 @@
+# P2P Room Engine
+
+Motor TypeScript independente de UI em `src/network-engine`, com a mesma interface para salas locais e online. O exemplo `GuessNumberAdapter` demonstra um jogo em turnos; não há dependência das regras de Bomb Busters.
+
+## Demonstração
+
+Requer Node.js 22 ou superior. Execute `npm install` e `npm run dev`. Abra o endereço exibido em duas abas do navegador: na primeira, clique em **Criar sala**; na segunda, abra o link de convite ou informe o código e clique em **Entrar**. Marque o segundo jogador como **Pronto**, inicie a partida pelo host e ative a voz nas duas abas. Para solo, use **Solo com bot**. O volume de cada peer aparece quando seu áudio chega.
+
+No celular, use HTTPS: microfone, WebRTC e wake lock precisam de contexto seguro (localhost também é permitido). Permita o microfone e interaja com a página para liberar a reprodução de áudio. Para testar em dispositivos diferentes, publique a aplicação em HTTPS ou use uma origem HTTPS acessível por ambos. `npm run build` gera a aplicação; `npm test` executa os testes.
+
+## Integração
+
+Implemente `GameAdapter<TState, TAction, TView, TConfig>` e crie uma sala com `createRoom(adapter, options)`. A criação é assíncrona; leia `room.status` inicialmente e use `room.on('status', listener)` para atualizações e `room.on('error', listener)` para erros assíncronos. `on` retorna uma função para remover o listener. Use `setReady`, `startGame`, `dispatchAction`, `addBot` e `removeBot`; encerre com `await room.leave()`.
+
+```ts
+const room = await createRoom(adapter, {
+  mode: 'online', appId: 'seu-aplicativo-v1', roomCode: 'ABCD',
+  name: 'Ana', host: true, bot,
+});
+const unsubscribe = room.on('status', status => render(status));
+room.on('error', error => showError(error));
+// Depois de configurar o lobby e receber os jogadores:
+await room.startGame(config);
+// Ao desmontar a UI:
+unsubscribe();
+await room.leave();
+```
+
+Para modo local, use `{ mode: 'local', name, bot }`. Bots recebem somente `TView` e retornam uma ação ou `null`; configure a mesma implementação em **todos** os peers que possam tornar-se host. Slots de bot só podem ser alterados no lobby. O host inicia com 2 a 5 participantes, todos prontos. A engine rejeita entrada após o início e não implementa reconexão de assento: IDs online são efêmeros por aba. O callback opcional `onPlayerLeave(state, playerId)` permite ao adapter ajustar turnos, substituir ou terminar a partida quando alguém sai. Sem esse callback, o estado do jogo não é alterado automaticamente e pode continuar referenciando o jogador desconectado.
+
+Os estados, ações, views e configuração para online devem ser dados JSON serializáveis e compatíveis com `structuredClone`; não use classes, `Map`, `Date`, `BigInt`, ciclos ou valores `undefined` que precisem sobreviver ao transporte. `reduce` deve validar regras e rejeitar jogadas inválidas lançando um erro; não deve mutar recursos externos. No online, `dispatchAction` do cliente solicita o envio, mas não confirma a entrega nem a aceitação: acompanhe `status` e `error`. O processamento do host é serializado; `tick` aumenta quando o estado muda, inclusive no gancho de saída.
+
+`enableVoice()` solicita o microfone; `disableVoice()` interrompe as faixas e `toggleMute()` retorna o novo estado. `setPeerVolume(id, volume)` aceita valores de 0 a 1 após o stream chegar. `remoteStream` e `speaking` são eventos para a UI. O `VoiceManager` já reproduz o áudio remoto; não reproduza o mesmo stream outra vez. A permissão, autoplay e falhas são reportados à UI. A voz continua sendo recebida mesmo com o microfone local desativado.
+
+`generateRoomCode()`, `roomCodeFromUrl()` e `roomUrl()` fornecem o código e o convite `?room=ABCD`. O Trystero 0.27 exporta Nostr no pacote principal `trystero`; a descoberta usa relays públicos e os dados e áudio trafegam por WebRTC. Pode ser necessário fornecer `rtcConfig` com servidores STUN/TURN próprios para redes restritivas. O código de quatro letras tem apenas 456.976 possibilidades: não é uma credencial. Para salas privadas, configure também uma senha forte e compartilhe-a por canal seguro; os dois lados devem informar o mesmo `password`.
+
+## Limites de segurança e continuidade
+
+**A migração foi priorizada sobre o sigilo entre jogadores.** Cada atualização envia a view filtrada individualmente **e uma cópia JSON do estado completo a cada participante**, protegida em trânsito pelo WebRTC, mas legível pelo próprio participante. O snapshot não é cifrado com uma chave inacessível aos clientes. Logo, `getPlayerView` evita exposição na UI normal, mas não impede um jogador de inspecionar segredos, inclusive o número do exemplo. Não use esta configuração para jogos competitivos com informações ocultas; um servidor autoritativo ou outro mecanismo confiável seria necessário.
+
+O host é autoritativo apenas enquanto todos seguem o protocolo: não há autenticação de identidade, prevenção de host malicioso, consenso, proteção contra partição ou moderação. Convites previsíveis e conexões não autorizadas também podem expor voz; uma senha forte é essencial quando a privacidade importa. A capacidade de conexão do Trystero é consultiva, não uma garantia de segurança.
+
+Na saída do host, cada peer elege o menor ID humano conectado e o novo host restaura seu snapshot mais recente. **Não há confirmação distribuída de snapshots nem garantia de zero perda**: uma queda durante transmissão pode perder atualizações, e diferenças na percepção de conectividade podem causar eleições divergentes. A migração exige que os peers remanescentes estejam conectados entre si e tenham recebido um snapshot. Não há recuperação se todos saírem; os dados ficam apenas em memória.
+
+O wake lock de tela é solicitado durante a partida e novamente após retorno à aba, quando suportado; falhas são emitidas como `error`. Nem wake lock nem áudio impedem que o sistema operacional suspenda a aba, o navegador ou a conexão, particularmente em dispositivos móveis.

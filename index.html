@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>P2P Room Engine</title></head>
+<body>
+  <h1>Guess Number — demonstração P2P</h1>
+  <p>Abra duas abas, crie a sala em uma e entre com o código na outra.</p>
+  <label>Nome <input id="name" value="Jogador" maxlength="80"></label>
+  <label>Sala <input id="code" maxlength="4" placeholder="ABCD"></label>
+  <button id="host">Criar sala</button><button id="join">Entrar</button>
+  <button id="local">Solo com bot</button>
+  <p id="link"></p>
+  <div id="room" hidden>
+    <button id="ready">Pronto / não pronto</button><button id="add-bot">Adicionar bot</button>
+    <button id="start">Iniciar</button><button id="voice">Ativar voz</button><button id="voice-off">Desativar voz</button>
+    <button id="mute">Alternar mute</button><button id="leave">Sair</button>
+    <p>Acerte um número de 1 a 10, alternando turnos.</p>
+    <input id="guess" type="number" min="1" max="10" value="5"><button id="send">Palpitar</button>
+    <pre id="status"></pre>
+    <div id="volumes"></div>
+  </div>
+  <p id="error" role="alert"></p>
+  <script type="module" src="/src/example/main.ts"></script>
+</body>
+</html>
