@@ -17,6 +17,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffd35c; outline-
 
 .app { width: 100%; margin-inline: auto; }
 .game-app {
+  --game-cursor: url('../assets/images/alicate-cursor.png') 4 4, auto;
+  cursor: var(--game-cursor);
   height: 100vh;
   height: 100dvh;
   max-width: 900px;
@@ -26,6 +28,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffd35c; outline-
   gap: 3px;
   overflow: hidden;
 }
+.game-app button:not(:disabled), .game-app summary { cursor: var(--game-cursor); }
 
 .top-bar {
   height: 44px;
@@ -103,6 +106,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffd35c; outline-
   display: flex;
   flex-direction: column;
   gap: 3px;
+  overflow-y: auto;
 }
 .peer-placeholder {
   flex: 1;
@@ -150,6 +154,22 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffd35c; outline-
 .stand-number { flex: 0 0 12px; align-self: center; color: #b6c8d3; font-size: .7rem; text-align: center; }
 .rotate-notice { display: none; }
 .wire-slot { position: relative; min-width: 0; height: 46px; }
+.peer-section .wire-slot { height: 92px; }
+.wire-note-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin-top: 2px;
+  border: 1px solid #587385;
+  border-radius: 4px;
+  padding: 2px;
+  background: #f4f8fa;
+  color: #172635;
+  font-size: 16px;
+  text-align: center;
+}
+.peer-section .wire-slot small { top: 36px; bottom: auto; }
 .wire {
   position: relative;
   width: 100%;
@@ -169,7 +189,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffd35c; outline-
 }
 .wire.hidden {
   background-color: #455867;
-  background-image: url('../assets/images/wire-back.png');
+  background-image: url('../assets/images/wire.webp');
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -177,7 +197,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffd35c; outline-
 .wire.red { background: #913633; }
 .wire.yellow { background: #8b731f; }
 .wire.selected { outline: 2px solid #ffd35c; outline-offset: -2px; border-color: #ffd35c; }
-.wire.cut, .wire.revealed { opacity: .38; filter: saturate(.55); }
+.wire.cut, .wire.revealed { opacity: .75; }
+.wire.cut { border-style: dashed; box-shadow: inset 0 -3px 0 #101923; }
 .wire-note {
   position: absolute;
   top: 1px;

@@ -34,7 +34,14 @@ export function BombBustersGame() {
   const errorAudio = useRef<HTMLAudioElement | null>(null);
   const previousMistakes = useRef<number | undefined>(undefined);
 
-  const showError = (value: unknown) => setError(value instanceof Error ? value.message : String(value));
+  const errorTimeout = useRef<number | undefined>(undefined);
+  const showError = (value: unknown) => {
+    window.clearTimeout(errorTimeout.current);
+    setError(value instanceof Error ? value.message : String(value));
+    errorTimeout.current = window.setTimeout(() => setError(''), 5000);
+  };
+
+  useEffect(() => () => window.clearTimeout(errorTimeout.current), []);
 
   useEffect(() => {
     const bomb = new Audio(new URL('../assets/sounds/bomb.mp3', import.meta.url).href);
@@ -97,6 +104,12 @@ export function BombBustersGame() {
   }, [view?.phase]);
 
   const self = view?.players.find(player => player.id === view.localPlayerId);
+  useEffect(() => {
+    if (self?.detectorAvailable) return;
+    setDetector(false);
+    setTargets([]);
+  }, [self?.detectorAvailable]);
+
   const selectedWires = self?.wires.filter(wire => own.includes(wire.id)) ?? [];
   const selectedWire = selectedWires[0];
   const myTurn = view?.turnPlayerId === status?.localPlayerId && view?.phase === 'playing' && !view?.pending && !view?.setupPlayerId;
@@ -115,6 +128,7 @@ export function BombBustersGame() {
   async function run(work: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
+    window.clearTimeout(errorTimeout.current);
     setError('');
     try { await work(); } catch (err) { showError(err); } finally { setBusy(false); }
   }
@@ -153,6 +167,7 @@ export function BombBustersGame() {
       }
     }
     await session.dispatchAction(action);
+    if (action.type === 'detector') setDetector(false);
     setOwn([]);
     setTargets([]);
   }

@@ -95,7 +95,7 @@ export function StandView({ player, own, selected, onSelect, notes, onNoteChange
                 onSelect(wire.id);
               }}
               aria-label={`Fio ${wire.value ?? wire.clue ?? 'oculto'}${wire.cut ? ', cortado' : ''}${note ? `, nota ${note}` : ''}`}>
-              {wire.cut ? '✂' : wire.color === 'red' ? '🔴' : wire.color === 'yellow' || wire.clueColor === 'yellow' ? '🟡' : wire.value ?? wire.clue ?? '?'}
+              {wire.color === 'red' ? '🔴' : wire.color === 'yellow' || wire.clueColor === 'yellow' ? '🟡' : wire.value ?? wire.clue ?? '?'}
               {note && <span className="wire-note">{note}</span>}
             </button>
             {hidden && isSelected && <button type="button" className="note-edit" aria-label="Editar anotação"
@@ -105,6 +105,9 @@ export function StandView({ player, own, selected, onSelect, notes, onNoteChange
               }}>✎</button>}
             {wire.clue !== undefined && (wire.clueCount ?? 0) > 1 && <small>{wire.cluePosition}/{wire.clueCount}</small>}
             {!!wire.excluded?.length && <small>≠{wire.excluded.join(',')}</small>}
+            {!own && !wire.cut && !wire.revealed && <input className="wire-note-input"
+              aria-label="Anotação privada" placeholder="Nota" maxLength={8}
+              value={note ?? ''} onChange={event => onNoteChange(wire.id, event.target.value)} />}
           </div>;
         })}
       </div>)}
