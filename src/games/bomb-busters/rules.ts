@@ -122,7 +122,9 @@ export function reduceGame(original: BombBustersState, playerId: string, action:
     const remaining = state.players.flatMap(p => p.stand.wires.map(wire => ({ owner: p.id, wire })))
       .filter(({ wire }) => !wire.cut && (action.value === 'yellow' ? wire.color === 'yellow' : wire.color === 'blue' && wire.value === action.value));
     if (!(action.value === 'yellow' ? remaining.length > 0 && remaining.length % 2 === 0 : [2, 4].includes(remaining.length)) || remaining.some(item => item.owner !== playerId)) {
-      throw new Error('O corte solo exige 2 ou 4 fios restantes desse valor na sua mão');
+      throw new Error(action.value === 'yellow'
+        ? 'O corte solo exige todos os fios amarelos restantes na sua mão, em quantidade par'
+        : 'O corte solo exige 2 ou 4 fios restantes desse valor na sua mão');
     }
     remaining.forEach(({ wire }) => { wire.cut = true; });
     note(state, `${player.name} cortou ${remaining.length} fios ${action.value}.`);

@@ -1,4 +1,5 @@
 import type { Bot } from '../../network-engine';
+import { canSoloYellow } from './solo';
 import type { BombBustersAction, BombBustersView, PlayerView, WireView } from './types';
 
 function possible(wires: WireView[], index: number, value: number): boolean {
@@ -34,9 +35,7 @@ export const bombBustersBot: Bot<BombBustersView, BombBustersAction> = (view, pl
   if (active.length && active.every(w => w.color === 'red')) return { type: 'reveal-red' };
   const own = self.wires.filter(w => !w.cut && w.color === 'blue' && w.value !== undefined);
   const yellow = self.wires.filter(w => !w.cut && w.color === 'yellow');
-  if (yellow.length && view.yellowProgress && view.yellowProgress.total - view.yellowProgress.cut === yellow.length) {
-    return { type: 'solo', value: 'yellow' };
-  }
+  if (canSoloYellow(view, playerId)) return { type: 'solo', value: 'yellow' };
   for (const wire of own) {
     const count = own.filter(w => w.value === wire.value).length;
     const remaining = view.progress.find(p => p.value === wire.value);

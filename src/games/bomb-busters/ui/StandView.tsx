@@ -9,12 +9,10 @@ interface Props {
 }
 export function StandView({ player, own, selected, onSelect }: Props) {
   const [notes, setNotes] = useState<Record<string, string>>({});
-  const orderedWires = [...player.wires].sort((a, b) => (a.value ?? a.clue ?? Number.MAX_SAFE_INTEGER) - (b.value ?? b.clue ?? Number.MAX_SAFE_INTEGER)
-    || (a.standIndex ?? 0) - (b.standIndex ?? 0));
   return <section className="panel">
     <h3>{player.name} {own ? '(você)' : ''}</h3>
     <div className="wires">
-      {orderedWires.map(wire => <div className="wire-slot" key={wire.id}>
+      {player.wires.map(wire => <div className="wire-slot" key={wire.id}>
         <button type="button" className={`wire ${wire.color ?? 'hidden'} ${selected.includes(wire.id) ? 'selected' : ''}`}
           disabled={wire.cut || wire.revealed} onClick={() => onSelect(wire.id)}
           aria-label={`Fio ${wire.value ?? wire.clue ?? 'oculto'}${wire.cut ? ', cortado' : ''}`}>

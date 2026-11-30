@@ -3,6 +3,7 @@ import { BombBustersAdapter } from '../src/games/bomb-busters/adapter';
 import { bombBustersBot } from '../src/games/bomb-busters/botAI';
 import { reduceGame } from '../src/games/bomb-busters/rules';
 import { setupGame } from '../src/games/bomb-busters/setup';
+import { canSoloYellow } from '../src/games/bomb-busters/solo';
 import type { BombBustersState, MissionConfig, Wire } from '../src/games/bomb-busters/types';
 import type { PlayerInfo } from '../src/network-engine';
 
@@ -157,9 +158,62 @@ describe('original cooperative prototype', () => {
     const success = reduceGame(state, 'a', { type: 'double', ownWireId: 'ay', targetPlayerId: 'b', targetWireId: 'by' });
     expect(success.players[0].stand.wires.find(w => w.id === 'ay')?.cut).toBe(true);
     expect(success.players[1].stand.wires.find(w => w.id === 'by')?.cut).toBe(true);
-    const soloState = fixture();
-    soloState.players[0].stand.wires.push(wire('ay1', 1.1, 'yellow'), wire('ay2', 4.1, 'yellow'));
-    expect(reduceGame(soloState, 'a', { type: 'solo', value: 'yellow' }).players[0].stand.wires.filter(w => w.color === 'yellow').every(w => w.cut)).toBe(true);
+  });
+  it.each([2, 4, 6])('allows solo cuts with all %i remaining yellow wires in one hand, including in sandbox', count => {
+    for (const sandbox of [false, true]) {
+      const state = fixture();
+      state.sandbox = sandbox;
+      state.mission.yellowWires = count;
+      state.players[0].stand.wires.push(...Array.from({ length: count }, (_, i) => wire(`ay${i}`, i + 1.1, 'yellow')));
+      const before = structuredClone(state);
+      expect(canSoloYellow(adapter.getPlayerView(state, 'a'), 'a')).toBe(true);
+      const next = reduceGame(state, 'a', { type: 'solo', value: 'yellow' });
+      expect(next.players[0].stand.wires.filter(w => w.color === 'yellow').every(w => w.cut)).toBe(true);
+      expect(next.phase).toBe('playing');
+      expect(state).toEqual(before);
+    }
+  });
+  it('lets the bot solo its pair when the public total proves it holds all remaining yellows', async () => {
+    const state = fixture();
+    state.mission.yellowWires = 2;
+    state.players[0].stand.wires.push(wire('ay1', 1.1, 'yellow'), wire('ay2', 4.1, 'yellow'));
+    const action = await bombBustersBot(adapter.getPlayerView(state, 'a'), 'a');
+    expect(action).toEqual({ type: 'solo', value: 'yellow' });
+    const next = reduceGame(state, 'a', action!);
+    expect(next.players[0].stand.wires.filter(w => w.color === 'yellow').every(w => w.cut)).toBe(true);
+  });
+  it('rejects a yellow solo when another player still holds yellow wires', async () => {
+    const state = fixture();
+    state.mission.yellowWires = 4;
+    state.players[0].stand.wires.push(wire('ay1', 1.1, 'yellow'), wire('ay2', 4.1, 'yellow'));
+    state.players[1].stand.wires.push(wire('by1', 2.1, 'yellow'), wire('by2', 5.1, 'yellow'));
+    const view = adapter.getPlayerView(state, 'a');
+    expect(canSoloYellow(view, 'a')).toBe(false);
+    expect(await bombBustersBot(view, 'a')).toEqual({ type: 'double', ownWireId: 'a1', targetPlayerId: 'b', targetWireId: 'b1' });
+    expect(() => reduceGame(state, 'a', { type: 'solo', value: 'yellow' })).toThrow('todos os fios amarelos restantes');
+  });
+  it('finishes with the last pair of yellows after other yellow wires have been cut', async () => {
+    const state = fixture();
+    state.mission.yellowWires = 4;
+    state.players.forEach(p => p.stand.wires.forEach(w => { w.cut = true; }));
+    state.players[0].stand.wires.push(wire('ay1', 1.1, 'yellow'), wire('ay2', 4.1, 'yellow'));
+    state.players[1].stand.wires.push(
+      { ...wire('by1', 2.1, 'yellow'), cut: true },
+      { ...wire('by2', 5.1, 'yellow'), cut: true },
+    );
+    const view = adapter.getPlayerView(state, 'a');
+    expect(canSoloYellow(view, 'a')).toBe(true);
+    expect(await bombBustersBot(view, 'a')).toEqual({ type: 'solo', value: 'yellow' });
+    expect(reduceGame(state, 'a', { type: 'solo', value: 'yellow' }).phase).toBe('won');
+  });
+  it('does not infer yellow solo eligibility without a public yellow total', async () => {
+    const state = fixture();
+    state.mission.yellowWires = 2;
+    state.players[0].stand.wires.push(wire('ay1', 1.1, 'yellow'), wire('ay2', 4.1, 'yellow'));
+    const view = adapter.getPlayerView(state, 'a');
+    delete view.yellowProgress;
+    expect(canSoloYellow(view, 'a')).toBe(false);
+    expect(await bombBustersBot(view, 'a')).toEqual({ type: 'double', ownWireId: 'a1', targetPlayerId: 'b', targetWireId: 'b1' });
   });
   it('chooses unique colored markers and limits detector candidates to a single stand', () => {
     const state = setupGame(players, { ...mission, yellowWires: 2, redWires: 3 });

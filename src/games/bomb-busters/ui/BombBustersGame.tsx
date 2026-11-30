@@ -3,6 +3,7 @@ import { createRoom, generateRoomCode, roomCodeFromUrl, roomUrl, type RoomSessio
 import { BombBustersAdapter } from '../adapter';
 import { bombBustersBot } from '../botAI';
 import { MISSIONS } from '../missions';
+import { canSoloYellow } from '../solo';
 import type { BombBustersAction, BombBustersView, MissionConfig } from '../types';
 import { BoardView } from './BoardView';
 import { StandView } from './StandView';
@@ -123,7 +124,8 @@ export function BombBustersGame() {
               onClick={() => void run(() => send(detector
                 ? { type: 'detector', ownWireId: own, targetPlayerId: targetPlayer, targetWireIds: [targets[0], targets[1]] }
                 : { type: 'double', ownWireId: own, targetPlayerId: targetPlayer, targetWireId: targets[0] }))}>Cortar</button>
-            <button disabled={!myTurn || !selectedWire || !['blue', 'yellow'].includes(selectedWire.color ?? '') || busy}
+            <button disabled={!myTurn || !selectedWire || selectedWire.cut || selectedWire.revealed ||
+              !(selectedWire.color === 'blue' && selectedWire.value !== undefined || selectedWire.color === 'yellow' && canSoloYellow(view, view.localPlayerId)) || busy}
               onClick={() => void run(() => send({ type: 'solo', value: selectedWire!.color === 'yellow' ? 'yellow' : selectedWire!.value! }))}>Corte solo do valor selecionado</button>
             <button disabled={!myTurn || busy} onClick={() => void run(() => send({ type: 'reveal-red' }))}>Revelar seus vermelhos</button>
           </div>
