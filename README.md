@@ -16,6 +16,12 @@ Requer Node.js 22 ou superior. Execute `npm install` e `npm run dev`. Abra o end
 
 No celular, use HTTPS: microfone, WebRTC e wake lock precisam de contexto seguro (localhost também é permitido). Permita o microfone e interaja com a página para liberar a reprodução de áudio. Para testar em dispositivos diferentes, publique a aplicação em HTTPS ou use uma origem HTTPS acessível por ambos. `npm run build` gera a aplicação; `npm test` executa os testes.
 
+## Publicação no GitHub Pages
+
+O workflow `.github/workflows/deploy-pages.yml` publica o projeto `egrohs/tabletop-p2p` a cada push para `main` ou `master`, ou manualmente pela aba **Actions**. No repositório, abra **Settings > Pages > Build and deployment > Source** e selecione **GitHub Actions** antes de executar a primeira publicação.
+
+O workflow usa Node.js 22, instala dependências com `npm ci`, executa os testes e gera o site com `npm run build -- --base=/tabletop-p2p/`, sem alterar a configuração do servidor local. Após enviar os arquivos ao GitHub e concluir o deploy, o jogo estará em **https://egrohs.github.io/tabletop-p2p/game.html**. Abra esse endereço no PC ou celular, crie a sala e compartilhe o convite. O site é servido por HTTPS; não é necessário túnel nem manter o servidor Vite ligado.
+
 ## Integração
 
 Implemente `GameAdapter<TState, TAction, TView, TConfig>` e crie uma sala com `createRoom(adapter, options)`. A criação é assíncrona; leia `room.status` inicialmente e use `room.on('status', listener)` para atualizações e `room.on('error', listener)` para erros assíncronos. `on` retorna uma função para remover o listener. Use `setReady`, `startGame`, `dispatchAction`, `addBot` e `removeBot`; encerre com `await room.leave()`.

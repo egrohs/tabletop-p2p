@@ -9,5 +9,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src/network-engine", "src/example", "src/games", "tests"]
+  "include": ["src/network-engine", "src/example", "src/games", "tests", "vite.config.ts"]
 }

@@ -1,13 +1,17 @@
 import { defineConfig } from 'vite';
-import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        example: resolve(__dirname, 'index.html'),
-        game: resolve(__dirname, 'game.html'),
+        example: fileURLToPath(new URL('./index.html', import.meta.url)),
+        game: fileURLToPath(new URL('./game.html', import.meta.url)),
       },
     },
+  },
+  server: {
+    host: true,
+    allowedHosts: true,
   },
 });
